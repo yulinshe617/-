@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>番茄计时器 - 专注每一刻</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #E67E22;
+      --accent-light: #F39C12;
+      --accent-dark: #D35400;
+      --secondary: #FF7F50;
+      --bg: #FFFEF9;
+      --bg-warm: #FDF6E3;
+      --text: #5D4E37;
+      --text-light: #8B7355;
+      --ring-bg: rgba(230, 126, 34, 0.15);
+      --shadow: rgba(93, 78, 55, 0.1);
+      --shadow-strong: rgba(93, 78, 55, 0.2);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background-image: 
+        radial-gradient(circle at 20% 80%, rgba(230, 126, 34, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 127, 80, 0.05) 0%, transparent 50%);
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      position: relative;
+    }
+
+    .mode-selector {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 40px;
+      background: var(--bg-warm);
+      padding: 6px;
+      border-radius: 16px;
+    }
+
+    .mode-btn {
+      padding: 10px 20px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-light);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: white;
+      color: var(--accent);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .timer-display {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 0 auto 40px;
+    }
+
+    .progress-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--accent) calc(var(--progress, 1) * 360deg),
+        var(--ring-bg) calc(var(--progress, 1) * 360deg)
+      );
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background 0.3s ease;
+    }
+
+    .progress-ring::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      background: var(--bg);
+      border-radius: 50%;
+    }
+
+    .progress-ring::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 0 4px 20px var(--shadow);
+    }
+
+    .time-container {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .time-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 64px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .mode-label {
+      font-size: 14px;
+      color: var(--text-light);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .btn {
+      width: 64px;
+      height: 64px;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: all 0.2s ease;
+      background: white;
+      color: var(--text);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px var(--shadow-strong);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-main {
+      width: 80px;
+      height: 80px;
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-main:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .btn-main svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .btn-icon-text {
+      font-size: 20px;
+    }
+
+    .stats-panel {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      background: white;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px var(--shadow);
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 12px 8px;
+    }
+
+    .stat-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    .settings-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: white;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 2px 10px var(--shadow);
+      transition: all 0.2s ease;
+    }
+
+    .settings-toggle:hover {
+      transform: rotate(30deg);
+    }
+
+    .settings-toggle svg {
+      width: 20px;
+      height: 20px;
+      color: var(--text);
+    }
+
+    .settings-panel {
+      position: fixed;
+      top: 0;
+      right: -320px;
+      width: 300px;
+      height: 100vh;
+      background: white;
+      box-shadow: -4px 0 20px var(--shadow);
+      padding: 24px;
+      transition: right 0.3s ease;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .settings-panel.open {
+      right: 0;
+    }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--ring-bg);
+    }
+
+    .settings-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: var(--bg-warm);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .setting-group {
+      margin-bottom: 24px;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .setting-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--ring-bg);
+    }
+
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+
+    .setting-name {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      background: var(--ring-bg);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .toggle-switch.active {
+      background: var(--accent);
+    }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.3s ease;
+      box-shadow: 0 2px 4px var(--shadow);
+    }
+
+    .toggle-switch.active::after {
+      transform: translateX(20px);
+    }
+
+    .time-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .time-input {
+      width: 70px;
+      padding: 8px 12px;
+      border: 2px solid var(--ring-bg);
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      text-align: center;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color 0.2s ease;
+    }
+
+    .time-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .time-unit {
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      z-index: 50;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .celebration {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0;
+      animation: ripple-effect 1s ease-out forwards;
+    }
+
+    @keyframes ripple-effect {
+      0% {
+        transform: scale(0);
+        opacity: 0.5;
+      }
+      100% {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    .pulse {
+      animation: pulse 0.5s ease;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .timer-display {
+        width: 260px;
+        height: 260px;
+      }
+
+      .time-text {
+        font-size: 52px;
+      }
+
+      .btn-main {
+        width: 72px;
+        height: 72px;
+      }
+
+      .settings-toggle {
+        top: 16px;
+        right: 16px;
+      }
+
+      .settings-panel {
+        width: 100%;
+        right: -100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <nav class="mode-selector">
+      <button class="mode-btn active" data-mode="focus">专注</button>
+      <button class="mode-btn" data-mode="shortBreak">短休息</button>
+      <button class="mode-btn" data-mode="longBreak">长休息</button>
+    </nav>
+
+    <main class="timer-display">
+      <div class="progress-ring" id="progressRing">
+        <div class="time-container">
+          <div class="time-text" id="timeText">25:00</div>
+          <div class="mode-label" id="modeLabel">专注时间</div>
+        </div>
+      </div>
+    </main>
+
+    <section class="controls">
+      <button class="btn" id="resetBtn" title="重置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button class="btn btn-main" id="mainBtn" title="开始">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+      </button>
+      <button class="btn" id="skipBtn" title="跳过">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 4 15 12 5 20 5 4"/>
+          <line x1="19" y1="5" x2="19" y2="19"/>
+        </svg>
+      </button>
+    </section>
+
+    <aside class="stats-panel">
+      <div class="stat-item">
+        <span class="stat-value" id="todayCount">0</span>
+        <span class="stat-label">今日番茄</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="todayMinutes">0</span>
+        <span class="stat-label">专注分钟</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="streakDays">1</span>
+        <span class="stat-label">连续天数</span>
+      </div>
+    </aside>
+  </div>
+
+  <button class="settings-toggle" id="settingsToggle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+    </svg>
+  </button>
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+      <h3 class="settings-title">设置</h3>
+      <button class="close-btn" id="closeSettings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label">音效设置</label>
+      <div class="setting-item">
+        <span class="setting-name">提示音</span>
+        <div class="toggle-switch active" id="soundToggle" data-setting="sound"></div>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label">时间设置（分钟）</label>
+      <div class="setting-item">
+        <span class="setting-name">专注时间</span>
+        <div class="time-input-group">
+          <input type="number" class="time-input" id="focusTime" value="25" min="1" max="60">
+          <span class="time-unit">分钟</span>
+        </div>
+      </div>
+      <div class="setting-item">
+        <span class="setting-name">短休息</span>
+        <div class="time-input-group">
+          <input type="number" class="time-input" id="shortBreakTime" value="5" min="1" max="30">
+          <span class="time-unit">分钟</span>
+        </div>
+      </div>
+      <div class="setting-item">
+        <span class="setting-name">长休息</span>
+        <div class="time-input-group">
+          <input type="number" class="time-input" id="longBreakTime" value="15" min="1" max="60">
+          <span class="time-unit">分钟</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="celebration" id="celebration"></div>
+
+  <script>
+    const TimerState = {
+      activeMode: 'focus',
+      modes: {
+        focus: { 
+          timeRemaining: 25 * 60, 
+          isRunning: false, 
+          intervalId: null, 
+          startTime: null 
+        },
+        shortBreak: { 
+          timeRemaining: 5 * 60, 
+          isRunning: false, 
+          intervalId: null, 
+          startTime: null 
+        },
+        longBreak: { 
+          timeRemaining: 15 * 60, 
+          isRunning: false, 
+          intervalId: null, 
+          startTime: null 
+        }
+      }
+    };
+
+    const DefaultConfig = {
+      focus: 25,
+      shortBreak: 5,
+      longBreak: 15
+    };
+
+    let TimerConfig = { ...DefaultConfig };
+    let Settings = {
+      sound: true
+    };
+    let Stats = {
+      todayPomodoros: 0,
+      todayMinutes: 0,
+      streakDays: 1,
+      lastSessionDate: null
+    };
+
+    const elements = {
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      timeText: document.getElementById('timeText'),
+      modeLabel: document.getElementById('modeLabel'),
+      progressRing: document.getElementById('progressRing'),
+      mainBtn: document.getElementById('mainBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      skipBtn: document.getElementById('skipBtn'),
+      todayCount: document.getElementById('todayCount'),
+      todayMinutes: document.getElementById('todayMinutes'),
+      streakDays: document.getElementById('streakDays'),
+      settingsToggle: document.getElementById('settingsToggle'),
+      settingsPanel: document.getElementById('settingsPanel'),
+      overlay: document.getElementById('overlay'),
+      closeSettings: document.getElementById('closeSettings'),
+      soundToggle: document.getElementById('soundToggle'),
+      focusTime: document.getElementById('focusTime'),
+      shortBreakTime: document.getElementById('shortBreakTime'),
+      longBreakTime: document.getElementById('longBreakTime'),
+      celebration: document.getElementById('celebration')
+    };
+
+    const modeLabels = {
+      focus: '专注时间',
+      shortBreak: '短休息',
+      longBreak: '长休息'
+    };
+
+    function loadFromStorage() {
+      try {
+        const savedConfig = localStorage.getItem('pomodoroConfig');
+        const savedSettings = localStorage.getItem('pomodoroSettings');
+        const savedStats = localStorage.getItem('pomodoroStats');
+
+        if (savedConfig) TimerConfig = JSON.parse(savedConfig);
+        if (savedSettings) Settings = JSON.parse(savedSettings);
+        if (savedStats) Stats = JSON.parse(savedStats);
+
+        checkDayChange();
+      } catch (e) {
+        console.debug('Storage load error:', e);
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem('pomodoroConfig', JSON.stringify(TimerConfig));
+        localStorage.setItem('pomodoroSettings', JSON.stringify(Settings));
+        localStorage.setItem('pomodoroStats', JSON.stringify(Stats));
+      } catch (e) {
+        console.debug('Storage save error:', e);
+      }
+    }
+
+    function checkDayChange() {
+      const today = new Date().toDateString();
+      if (Stats.lastSessionDate === null) {
+        Stats.lastSessionDate = today;
+        saveToStorage();
+        return;
+      }
+      if (Stats.lastSessionDate !== today) {
+        const lastDate = new Date(Stats.lastSessionDate);
+        const todayDate = new Date(today);
+        const diffDays = Math.floor((todayDate - lastDate) / (1000 * 60 * 60 * 24));
+        
+        if (diffDays === 1) {
+          Stats.streakDays++;
+        } else if (diffDays > 1) {
+          Stats.streakDays = 1;
+        }
+        Stats.todayPomodoros = 0;
+        Stats.todayMinutes = 0;
+        Stats.lastSessionDate = today;
+        saveToStorage();
+      }
+    }
+
+    function playSound(type) {
+      if (!Settings.sound) return;
+      
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      if (type === 'complete') {
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+        oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+        oscillator.frequency.setValueAtTime(1000, audioContext.currentTime + 0.2);
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.5);
+      } else {
+        oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+        gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.2);
+      }
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateDisplay() {
+      const currentMode = TimerState.activeMode;
+      const modeState = TimerState.modes[currentMode];
+      const timeRemaining = modeState.timeRemaining;
+      elements.timeText.textContent = formatTime(timeRemaining);
+      
+      const totalTime = TimerConfig[currentMode] * 60;
+      const progress = timeRemaining / totalTime;
+      elements.progressRing.style.setProperty('--progress', progress);
+      
+      elements.modeLabel.textContent = modeLabels[currentMode];
+    }
+
+    function updateStats() {
+      elements.todayCount.textContent = Stats.todayPomodoros;
+      elements.todayMinutes.textContent = Stats.todayMinutes;
+      elements.streakDays.textContent = Stats.streakDays;
+    }
+
+    function updateMainButton() {
+      const modeState = TimerState.modes[TimerState.activeMode];
+      if (modeState.isRunning) {
+        elements.mainBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"/>
+            <rect x="14" y="4" width="4" height="16"/>
+          </svg>
+        `;
+        elements.mainBtn.title = '暂停';
+      } else {
+        elements.mainBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        `;
+        elements.mainBtn.title = '开始';
+      }
+    }
+
+    function setActiveMode(mode) {
+      TimerState.activeMode = mode;
+      elements.modeBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      updateDisplay();
+      updateMainButton();
+    }
+
+    function startTimer() {
+      const currentMode = TimerState.activeMode;
+      const modeState = TimerState.modes[currentMode];
+      
+      if (modeState.isRunning) {
+        pauseTimer();
+        return;
+      }
+
+      modeState.isRunning = true;
+      modeState.startTime = Date.now();
+
+      playSound('start');
+      updateMainButton();
+
+      modeState.intervalId = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - modeState.startTime) / 1000);
+        const totalSeconds = TimerConfig[currentMode] * 60;
+        modeState.timeRemaining = Math.max(0, totalSeconds - elapsed);
+        
+        if (TimerState.activeMode === currentMode) {
+          updateDisplay();
+        }
+
+        if (modeState.timeRemaining <= 0) {
+          completeTimer(currentMode);
+        }
+      }, 100);
+    }
+
+    function pauseTimer() {
+      const currentMode = TimerState.activeMode;
+      const modeState = TimerState.modes[currentMode];
+      
+      modeState.isRunning = false;
+      clearInterval(modeState.intervalId);
+      updateMainButton();
+    }
+
+    function resetTimer() {
+      const currentMode = TimerState.activeMode;
+      const modeState = TimerState.modes[currentMode];
+      
+      modeState.isRunning = false;
+      clearInterval(modeState.intervalId);
+      modeState.timeRemaining = TimerConfig[currentMode] * 60;
+      updateDisplay();
+      updateMainButton();
+    }
+
+    function completeTimer(mode) {
+      const modeState = TimerState.modes[mode];
+      modeState.isRunning = false;
+      clearInterval(modeState.intervalId);
+      playSound('complete');
+      showCelebration();
+
+      if (mode === 'focus') {
+        Stats.todayPomodoros++;
+        Stats.todayMinutes += TimerConfig.focus;
+        saveToStorage();
+        updateStats();
+      }
+
+      const nextMode = getNextMode(mode);
+      if (TimerState.activeMode === mode) {
+        setActiveMode(nextMode);
+      }
+    }
+
+    function getNextMode(mode) {
+      if (mode === 'focus') {
+        if (Stats.todayPomodoros % 4 === 0) {
+          return 'longBreak';
+        }
+        return 'shortBreak';
+      }
+      return 'focus';
+    }
+
+    function skipTimer() {
+      const currentMode = TimerState.activeMode;
+      const modeState = TimerState.modes[currentMode];
+      modeState.timeRemaining = 0;
+      completeTimer(currentMode);
+    }
+
+    function showCelebration() {
+      const rect = elements.progressRing.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+          const ripple = document.createElement('div');
+          ripple.className = 'ripple';
+          ripple.style.left = `${centerX - 50}px`;
+          ripple.style.top = `${centerY - 50}px`;
+          ripple.style.width = '100px';
+          ripple.style.height = '100px';
+          elements.celebration.appendChild(ripple);
+          
+          setTimeout(() => ripple.remove(), 1000);
+        }, i * 200);
+      }
+    }
+
+    function openSettings() {
+      elements.settingsPanel.classList.add('open');
+      elements.overlay.classList.add('visible');
+    }
+
+    function closeSettingsPanel() {
+      elements.settingsPanel.classList.remove('open');
+      elements.overlay.classList.remove('visible');
+    }
+
+    function updateSettingsUI() {
+      elements.soundToggle.classList.toggle('active', Settings.sound);
+      elements.focusTime.value = TimerConfig.focus;
+      elements.shortBreakTime.value = TimerConfig.shortBreak;
+      elements.longBreakTime.value = TimerConfig.longBreak;
+    }
+
+    function initEventListeners() {
+      elements.modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => setActiveMode(btn.dataset.mode));
+      });
+
+      elements.mainBtn.addEventListener('click', startTimer);
+      elements.resetBtn.addEventListener('click', resetTimer);
+      elements.skipBtn.addEventListener('click', skipTimer);
+
+      elements.settingsToggle.addEventListener('click', openSettings);
+      elements.closeSettings.addEventListener('click', closeSettingsPanel);
+      elements.overlay.addEventListener('click', closeSettingsPanel);
+
+      elements.soundToggle.addEventListener('click', () => {
+        Settings.sound = !Settings.sound;
+        elements.soundToggle.classList.toggle('active', Settings.sound);
+        saveToStorage();
+      });
+
+      const timeInputs = [
+        { el: elements.focusTime, key: 'focus' },
+        { el: elements.shortBreakTime, key: 'shortBreak' },
+        { el: elements.longBreakTime, key: 'longBreak' }
+      ];
+
+      timeInputs.forEach(({ el, key }) => {
+        el.addEventListener('change', () => {
+          const value = parseInt(el.value) || DefaultConfig[key];
+          const min = parseInt(el.min) || 1;
+          const max = parseInt(el.max) || 60;
+          TimerConfig[key] = Math.min(max, Math.max(min, value));
+          el.value = TimerConfig[key];
+          
+          const modeState = TimerState.modes[key];
+          if (!modeState.isRunning && TimerState.activeMode === key) {
+            modeState.timeRemaining = TimerConfig[key] * 60;
+            updateDisplay();
+          }
+          
+          saveToStorage();
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !elements.settingsPanel.classList.contains('open')) {
+          e.preventDefault();
+          startTimer();
+        }
+      });
+    }
+
+    function init() {
+      loadFromStorage();
+      updateSettingsUI();
+      updateStats();
+      TimerState.modes.focus.timeRemaining = TimerConfig.focus * 60;
+      TimerState.modes.shortBreak.timeRemaining = TimerConfig.shortBreak * 60;
+      TimerState.modes.longBreak.timeRemaining = TimerConfig.longBreak * 60;
+      updateDisplay();
+      updateMainButton();
+      initEventListeners();
+    }
+
+    init();
+  </script>
+</body>
+</html>
